@@ -1,6 +1,12 @@
-# TiCons CLI [![Appcelerator Titanium](http://www-static.appcelerator.com/badges/titanium-git-badge-sq.png)](http://appcelerator.com/titanium/) [![Appcelerator Alloy](http://www-static.appcelerator.com/badges/alloy-git-badge-sq.png)](http:/appcelerator.com/alloy/)
+# TiCons CLI [Titanium Alloy](https://titaniumsdk.com/guide/Alloy_Framework/Alloy_Getting_Started.html)
  
-Command-line and CommonJS module version of [TiCons](http://ticons.fokkezb.nl) to generate icons and splash screens (aka launch images) for [Appcelerator](http://appcelerator.com) [Titanium](http://appcelerator.com/titanium) & [Alloy](http://appcelerator.com/alloy) apps.
+Command-line and CommonJS module version of [TiCons](http://ticons.fokkezb.nl) to generate icons and splash screens (aka launch images) for [Titanium](http://www.titaniumsdk.com) & [Alloy](https://titaniumsdk.com/guide/Alloy_Framework/Alloy_Getting_Started.html) apps.
+
+> **NOTE:** In Titanium 5.0 the `DefaultIcon.png` was introduced. See [DefaultIcon](#defaulticon) for how TiCons handles this.
+
+## Prerequisites
+
+* [ImageMagick](http://www.imagemagick.org/script/binary-releases.php)
 
 ## Install [![npm](http://img.shields.io/npm/v/ticons.png)](https://www.npmjs.org/package/ticons)
 
@@ -19,12 +25,6 @@ As a dependency in your projects `package.json`:
     "ticons": "*"
   }
 }
-```
-
-TiCons requires [ImageMagick](http://www.imagemagick.org/) CLI tools to be installed. If you're on OS X you can use the [Cactuslab installer](http://cactuslab.com/imagemagick/) or [Homebrew](http://brew.sh):
-
-```
-brew install imagemagick
 ```
 
 ## Quick Start
@@ -62,7 +62,7 @@ var ticons = require('ticons');
 ticons.icons({
 	input: 'icon.png',
 	outputDir: 'foo',
-	targets: ['ipad','android'],
+	platforms: ['ipad','android'],
 	classic: true
 }, function (err, output) {
 	
@@ -80,10 +80,15 @@ If the `outputDir` (or `-d` or CWD if missing) contains a project, *TiCons* will
 - If the project is classic instead of Alloy.
 - What platforms are targetted (`<deployment-targets>`).
 - If the app is locked to one orientation (`UISupportedInterfaceOrientations` etc.).
+- The SDK version used (for [DefaultIcon](#defaulticon)).
 
 In the CLI, you can add the `trace` (`-t`) option to see exactly what configuration is used based on your options and the smart defaults.
 
 ## Splashes
+
+### Storyboard Launch Screens
+
+Since 0.21 TiCons can also generate `LaunchLogo*.png` files that Titanium can use to generate storyboard launch images. Since Titanium falls back to `DefaultIcon*.png` for this you only need these if you want it to be different from your app icon. Just add the `--storyboard` option to have TiCons generate Launch Logos instead of regular splash images.
 
 ### 9-Patch
 By default *TiCons* generated [9-Patch splashes](http://docs.appcelerator.com/titanium/latest/#!/guide/Icons_and_Splash_Screens-section-29004897_IconsandSplashScreens-Androidsplashscreenconsiderations) for Android. You can disable this using `--no-nine` (`-n`) option.
@@ -112,6 +117,14 @@ By default, some errors in the Appcelerator specs related to iOS and Android spl
 ### Radius
 If you use the `iTunesArtwork@2x` as input for Android and other platforms icons, you might want to round the corners a bit as only iOS does this for you. Simply pass a percentage between `0` and `50` to `--radius` (`-r`). Seems like `18` is about what it was for iOS6.
 
+### DefaultIcon
+Since Titanium 5.0 you no longer need to provide all required iOS icon sizes. A single `DefaultIcon.png` in the root of your project will do. In Titanium 5.1 support for Windows was added. You can have a platform specific `DefaultIcon-ios.png` or `DefautlIcon-windows.png` as well, since for iOS it needs to be 24-bit (no alpha).
+
+TiCons will automatically generate the right icons based on the `sdk-version` option. It defaults to the SDK version found in your `tiapp.xml` or else the latest. If you have only iOS or Windows as the target platforms for your project/TiCons it will add the platform-specific suffix to the filename.
+
+## Adaptive Icons (Android Only)
+Pass to `adaptiveicons` command the png icon 1024x1024 (https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)
+
 ## Assets
 The `assets` command is assumes the following directories:
 
@@ -119,15 +132,20 @@ The `assets` command is assumes the following directories:
 - `images` for iOS non-retina, Android MDPI and other platforms.
 - `android/images/res-*` for other Android densities.
 
-Just run `ticons assets` in your project root and it will use `xxxhdpi`, `xxhdpi` or (HD) Retina images to generate the others, unless the target image is newer or a 9-patch version is found.
+Just run `ticons assets` in your project root and it will use (HD) Retina images or Android `xxxhdpi` or `xxhdpi` images to generate the others, unless the target image is newer, a 9-patch version is found or the target dpi is higher then the input.
+
+You can also point to a specific image or directory by adding an argument like `ticons assets Resources/images/iphone`. TiCons will try to determine the input dpi based on the location.
+
+### Use any input and output
+Since 0.22 you can now set the exact input DPI with the `--orig-dpi` option, the input file or folder no longer needs to be under the output and if the output path ends with `Resources` or `assets`, TiCons will work relative to that. This allows you to use any input and write to any output, e.g.:
+
+	ticons assets ./my-hires-images ./app/widgets/my-widget/assets --orig-dpi @3x
 
 ## Widgets
 You can also run `ticons assets` in a widget root, which will cause TiCons to read the target platforms from `widget.json` instead of `tiapp.xml`.
 
 ## Roadmap
-Feel free to fork and contribute towards:
-
-- Add generating HTML splash for Mobile Web.
+Feel free to fork and contribute towards resolving [requests](https://github.com/fokkezb/ticons-cli/issues).
 
 ## Tests [![Travis](http://img.shields.io/travis/FokkeZB/TiCons-CLI.png)](https://travis-ci.org/FokkeZB/TiCons-CLI)
 
